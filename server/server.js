@@ -18,7 +18,7 @@ app.use(cors({
     "https://print-flow-liard.vercel.app"
   ],
   methods: ["GET", "POST", "PUT", "DELETE"],
-  allowedHeaders:[ "Content- Type"]
+  allowedHeaders:[ "Content-Type"]
 }));
 
 
