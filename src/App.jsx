@@ -164,7 +164,7 @@ useEffect(() => {
 
    async function completeProject(projectId) {
     try {
-      const response = await fetch (`http://localhost:5000/api/projects/${projectId}`, 
+      const response = await fetch(`${API_URL}/api/projects/${projectId}`,
         {
           method: "PUT",
           headers: {
