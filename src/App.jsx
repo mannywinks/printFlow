@@ -46,10 +46,8 @@ function App() {
   ).length
 
   const approvedQuoteValue = quotes
-    .filter(quote => quote.status === "Approved")
-    .reduce((total, quote) => total + quote.amount, 0)
-
-
+  .filter(quote => quote.status === "Approved")
+  .reduce((total, quote) => total + Number(quote.amount || 0), 0)
 
   
   useEffect(() => {localStorage.setItem( "settings",

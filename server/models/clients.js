@@ -6,11 +6,18 @@ const clientSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
-  email: {
-    type: String,
-    trim: true,
-    default: ""
+ email: {
+  type: String,
+  trim: true,
+  lowercase: true,
+  default: "",
+  validate: {
+    validator: function (value) {
+      return value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    },
+    message: "Please enter a valid email address"
   }
+}
 }, {
   timestamps: true
 });

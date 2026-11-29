@@ -7,11 +7,15 @@ const quoteSchema = new mongoose.Schema({
         trim: true
     },
 
-    amount : {
-        type: Number,
-        required: true,
-        min: 1
-    },
+   amount: {
+  type: Number,
+  required: true,
+  min: 1,
+  validate: {
+    validator: Number.isInteger,
+    message: "Quote amount must be a whole number"
+  }
+},
 
     status: {
         type: String,

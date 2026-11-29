@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
+import process from "node:process";
 import Project from "./models/projects.js";
 import Client from "./models/clients.js";
 import Quote from "./models/quotes.js";
@@ -11,11 +12,31 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json())
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "http://print-flow-liard.vercel.app"
+  ],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders:[ "Content- Type"]
+}));
 
 
-//Home route
+app.use(express.json({ limit: "10kb" }));
+
+app.use ((req, res, next) => {
+  if (
+    ["POST", "PUT" ].includes(req.method) && 
+    (!req.body || typeof req.body !== "object" || Array.isArray(req.body))
+  ) {
+    return res.status(400).json({
+      message: "Request body must be a valid JSON object"
+    });
+  }
+  next();
+});
+
+
 app.get("/", (req, res) => {
     res.json({
         message : "PrintFlow API is running"
@@ -25,7 +46,7 @@ app.get("/", (req, res) => {
 
 
 
-//Connect to mongoDB and start the server
+
 const startServer = async () => {
     try {
         if (!process.env.MONGO_URI) {
@@ -138,37 +159,7 @@ app.delete("/api/projects/:id", async (req,res ) => {
   }
 })
  
- app.put("/api/projects/:id", async (req, res) =>  {
-   try {
-      const updatedProject = await Project.findByIdAndUpdate(
-        req.params.id,
-        req.body,
-        {
-          new: true,
-          runValidators: true
-        }
-      );
-
-      if(!project) {
-        return res.status(404).json({
-
-        })
-      }
-
-      res.status(200).json({
-        message: "Project updated successfully",
-        project
-      });
-
-    } catch (error) {
-      res.status(400).json({
-        message: "Error updating project",
-        error: error.message
-      });
-    }
-
- });
-
+ 
  app.post ("/api/clients", async (req, res ) => {
   try {
     const client = await Client.create(req.body);
@@ -206,15 +197,24 @@ app.delete("/api/projects/:id", async (req,res ) => {
       try {
         const client = await Client.findByIdAndUpdate(
           req.params.id,
-          req.body,
           {
-            new:true,
+            $set: {
+              ...(req.body.name !== undefined && {
+                name: req.body.name
+              }),
+              ...(req.body.email !== undefined && {
+                email: req.body.email
+              })
+            }
+          },
+          {
+            new: true,
             runValidators: true
           }
         );
 
         if (!client) {
-          return res.status(400).json({
+          return res.status(404).json({
             message : "Client not found"
           });
         }
@@ -245,6 +245,7 @@ app.delete("/api/projects/:id", async (req,res ) => {
 
         res.status(200).json({
           message: "Client deleted Successfully",
+          client
 
         });
       } catch (error) {
@@ -294,7 +295,20 @@ app.delete("/api/projects/:id", async (req,res ) => {
       try {
         const quote = await Quote.findByIdAndUpdate(
           req.params.id,
-          req.body,
+        
+          {
+           $set : {
+            ...(req.body.client !== undefined && {
+              client: req.body.client
+            }),
+            ...(req.body.amount !== undefined && {
+              amount : req.body.amount
+            }),
+            ...(req.body.status !== undefined && {
+              status: req.body.status
+            })
+           }
+          },
           {
             new: true,
             runValidators: true
@@ -341,75 +355,18 @@ app.delete("/api/projects/:id", async (req,res ) => {
       }
     });
 
-    app.post("/api/quotes", async (req, res) => {
-      try {
 
-        const quote = await Quote.create(req.body);
+    // central error handling middleware
 
-        res.status(201).json({
-          message: "Quote created successfully",
-          quote
-        });
 
-      } catch (error) {
-        res.status(400).json({
-          message: "Error creating quote",
-          error: error.message
-        });
+  app.use((error, req, res, next) => {
+    console.error(error);
 
-      }
+    res.status(error.status || 500).json({
+      message: error.messaage || "Internal server error"
     });
-  
-    app.put("/api/quotes/:id", async ( req, res) => {
-      try {
-        const quote = await Quote.findByIdAndUpdate(
-          req.params.id,
-          req.body,
-          {
-            new: true, runValidators: true }
-          );
-
-          if (!quote) {
-            return res.status(404).json({
-              message: "Quote not found"
-            });
-          }
-
-          res.status(200).json({
-            message: "Quote updated successfully",
-            quote
-          });
-
-          } catch (error) {
-            res.status(400).json({
-              message: "Error updating quote",
-              error: error.message
-            });
-          }      
-      
-    });
-
-    app.delete("/api/quotes/:id", async (req, res) => {
-  try {
-    const quote = await Quote.findByIdAndDelete(req.params.id);
-
-    if (!quote) {
-      return res.status(404).json({
-        message: "Quote not found"
-      });
-    }
-
-    res.status(200).json({
-      message: "Quote deleted successfully"
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      message: "Error deleting quote",
-      error: error.message
-    });
-  }
-});
+  });
+ 
   
 startServer();
 
